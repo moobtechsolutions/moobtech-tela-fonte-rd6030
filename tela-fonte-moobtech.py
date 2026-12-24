@@ -295,7 +295,7 @@ class App:
         self.root = root
         self.state = state
 
-        root.title("Fonte RD6030 - MoobTech Solutions (v8)")
+        root.title("Fonte RD6030 - MoobTech Solutions (v9)")
         root.configure(bg=BG)
         root.geometry("1020x620")
         root.minsize(760, 460)
@@ -317,9 +317,26 @@ class App:
                                highlightthickness=3)
         graph_frame.pack(side="right", fill="both", expand=True,
                          padx=(12, 0))
-        tk.Label(graph_frame, text="Corrente (A)  /  Tensao (V)",
+        header = tk.Frame(graph_frame, bg="#05070a")
+        header.pack(fill="x", padx=10, pady=(8, 0))
+        tk.Label(header, text="Corrente (A)  /  Tensao (V)",
                  bg="#05070a", fg=MUTED,
-                 font=("Segoe UI", 12, "bold")).pack(pady=(8, 0))
+                 font=("Segoe UI", 12, "bold")).pack(side="left")
+        self.graph_window = 30.0  # segundos visiveis; menor = mais rapido
+        speed = tk.Frame(header, bg="#05070a")
+        speed.pack(side="right")
+        tk.Label(speed, text="Velocidade:", bg="#05070a", fg=MUTED,
+                 font=("Segoe UI", 11)).pack(side="left", padx=(0, 6))
+        tk.Button(speed, text=" - ", command=lambda: self._speed(1),
+                  bg="#374151", fg=TEXT, font=("Segoe UI", 11, "bold"),
+                  relief="flat", cursor="hand2").pack(side="left")
+        self.lbl_speed = tk.Label(speed, text="30s", bg="#05070a",
+                                  fg=TEXT, font=("Segoe UI", 11, "bold"),
+                                  width=5)
+        self.lbl_speed.pack(side="left")
+        tk.Button(speed, text=" + ", command=lambda: self._speed(-1),
+                  bg="#374151", fg=TEXT, font=("Segoe UI", 11, "bold"),
+                  relief="flat", cursor="hand2").pack(side="left")
         self.canvas = tk.Canvas(graph_frame, bg="#05070a",
                                 highlightthickness=0)
         self.canvas.pack(fill="both", expand=True, padx=10, pady=10)
@@ -383,7 +400,7 @@ class App:
                 now = time.time()
                 self.history.append((now, v, i))
                 self.history = [h for h in self.history
-                                if now - h[0] <= 60.0]
+                                if now - h[0] <= 180.0]
         else:
             self.lbl_v.configure(text="--.--V")
             self.lbl_i.configure(text="--.--A")
@@ -391,6 +408,15 @@ class App:
 
         self._draw_graph()
         self.root.after(150, self.refresh)
+
+    def _speed(self, direction):
+        # direction -1 = mais rapido (janela menor), +1 = mais lento
+        steps = [5.0, 10.0, 15.0, 20.0, 30.0, 45.0, 60.0, 90.0, 120.0]
+        idx = min(range(len(steps)),
+                  key=lambda k: abs(steps[k] - self.graph_window))
+        idx = max(0, min(len(steps) - 1, idx + direction))
+        self.graph_window = steps[idx]
+        self.lbl_speed.configure(text=f"{self.graph_window:.0f}s")
 
     def _draw_graph(self):
         c = self.canvas
@@ -404,8 +430,12 @@ class App:
             y = h * k / 4
             c.create_line(0, y, w, y, fill="#1f2937")
         now = time.time()
-        vmax = max(15.0, max(x[1] for x in self.history) * 1.15)
-        imax = max(5.0, max(x[2] for x in self.history) * 1.15)
+        visible = [x for x in self.history
+                   if now - x[0] <= self.graph_window]
+        if len(visible) < 2:
+            return
+        vmax = max(15.0, max(x[1] for x in visible) * 1.15)
+        imax = max(5.0, max(x[2] for x in visible) * 1.15)
         c.create_text(6, 6, anchor="nw", fill=GREEN_V,
                       font=("Segoe UI", 11, "bold"),
                       text=f"V max {vmax:.0f}")
@@ -414,8 +444,8 @@ class App:
                       text=f"A max {imax:.0f}")
         for idx, scale, color in ((1, vmax, GREEN_V), (2, imax, CYAN)):
             pts = []
-            for t, vv, ii in self.history:
-                x = w - (now - t) / 60.0 * w
+            for t, vv, ii in visible:
+                x = w - (now - t) / self.graph_window * w
                 val = vv if idx == 1 else ii
                 y = h - 8 - (val / scale) * (h - 30)
                 pts.extend([x, y])
