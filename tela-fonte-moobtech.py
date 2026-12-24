@@ -27,7 +27,7 @@ import time
 import tkinter as tk
 from collections import deque
 
-VERSION = "1.0.3"
+VERSION = "1.0.4"
 TCP_PORT = 8080
 PSU_ADDR = 1
 POLL_INTERVAL_ON = 0.4   # saida ligada: leitura rapida, tela viva
@@ -344,6 +344,7 @@ class App:
 
         bottom = tk.Frame(root, bg=BG)
         bottom.pack(fill="x", padx=12, pady=(0, 10))
+        self.bottom = bottom
         self.lbl_status = tk.Label(bottom, text="", bg=BG, fg=MUTED,
                                    font=("Segoe UI", 10))
         self.lbl_status.pack(side="left")
@@ -353,8 +354,49 @@ class App:
             bg="#374151", fg=TEXT, font=("Segoe UI", 11, "bold"),
             relief="flat", padx=12, pady=4, cursor="hand2")
         self.btn_pause.pack(side="right")
+        self.btn_obs = tk.Button(
+            bottom, text="Modo OBS",
+            command=self._toggle_obs,
+            bg="#374151", fg=TEXT, font=("Segoe UI", 11, "bold"),
+            relief="flat", padx=12, pady=4, cursor="hand2")
+        self.btn_obs.pack(side="right", padx=(0, 8))
+        self.obs_mode = False
+        self._drag = None
+        root.bind("<Escape>", lambda e: self._set_obs(False))
+        root.bind("<F11>", lambda e: self._toggle_obs())
+        root.bind("<Double-Button-1>", lambda e: self._toggle_obs())
+        root.bind("<ButtonPress-1>", self._drag_start)
+        root.bind("<B1-Motion>", self._drag_move)
         root.bind("<space>", lambda e: self.state.toggle_pause())
         root.bind("<Configure>", self._on_resize)
+
+    def _toggle_obs(self):
+        self._set_obs(not self.obs_mode)
+
+    def _set_obs(self, on):
+        # Modo OBS: some a barra de titulo e a barra inferior,
+        # ficam so as caixas dos numeros e o grafico, como no
+        # print aprovado. Esc, F11 ou duplo clique volta.
+        self.obs_mode = on
+        if on:
+            self.bottom.pack_forget()
+            self.root.overrideredirect(True)
+        else:
+            self.root.overrideredirect(False)
+            self.bottom.pack(fill="x", padx=12, pady=(0, 10))
+            self.root.withdraw()
+            self.root.deiconify()
+
+    def _drag_start(self, event):
+        if self.obs_mode and not isinstance(event.widget, tk.Button):
+            self._drag = (event.x_root - self.root.winfo_x(),
+                          event.y_root - self.root.winfo_y())
+
+    def _drag_move(self, event):
+        if self.obs_mode and self._drag:
+            x = event.x_root - self._drag[0]
+            y = event.y_root - self._drag[1]
+            self.root.geometry(f"+{x}+{y}")
 
     def _on_resize(self, event):
         if event.widget is not self.root:
