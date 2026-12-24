@@ -27,7 +27,7 @@ import time
 import tkinter as tk
 from collections import deque
 
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 TCP_PORT = 8080
 PSU_ADDR = 1
 POLL_INTERVAL_ON = 0.4   # saida ligada: leitura rapida, tela viva
@@ -298,8 +298,8 @@ class App:
 
         root.title(f"Fonte RD6030 - MoobTech Solutions v{VERSION}")
         root.configure(bg=BG)
-        root.geometry("660x400")
-        root.minsize(520, 320)
+        root.geometry("740x400")
+        root.minsize(600, 320)
 
         main = tk.Frame(root, bg=BG)
         main.pack(fill="both", expand=True, padx=12, pady=12)
@@ -359,7 +359,7 @@ class App:
     def _on_resize(self, event):
         if event.widget is not self.root:
             return
-        size = max(26, min(76, int(min(event.width / 13,
+        size = max(26, min(76, int(min(event.width / 14,
                                        event.height / 7.5))))
         for lbl in (self.lbl_v, self.lbl_i, self.lbl_p):
             lbl.configure(font=("Consolas", size, "bold"))
