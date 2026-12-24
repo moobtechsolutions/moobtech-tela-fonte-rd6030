@@ -1,5 +1,8 @@
 # Tela da Fonte RD6030 — MoobTech Solutions
 
+Versão atual: **1.0.0**. Melhorias sobem só a última casa (1.0.1, 1.0.2...);
+a primeira casa só muda em alteração grande, por decisão do Geovanne.
+
 Tela vertical (tensão em cima, corrente no meio, potência embaixo, igual
 ao display da fonte) com gráfico de tensão/corrente ao lado e o IP da
 fonte no rodapé, para capturar no OBS durante os vídeos de bancada.

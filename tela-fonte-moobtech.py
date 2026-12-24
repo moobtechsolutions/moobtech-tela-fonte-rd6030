@@ -27,6 +27,7 @@ import time
 import tkinter as tk
 from collections import deque
 
+VERSION = "1.0.0"
 TCP_PORT = 8080
 PSU_ADDR = 1
 POLL_INTERVAL_ON = 0.4   # saida ligada: leitura rapida, tela viva
@@ -295,7 +296,7 @@ class App:
         self.root = root
         self.state = state
 
-        root.title("Fonte RD6030 - MoobTech Solutions (v9)")
+        root.title(f"Fonte RD6030 - MoobTech Solutions v{VERSION}")
         root.configure(bg=BG)
         root.geometry("1020x620")
         root.minsize(760, 460)
