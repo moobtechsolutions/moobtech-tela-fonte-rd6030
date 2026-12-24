@@ -27,7 +27,7 @@ import time
 import tkinter as tk
 from collections import deque
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 TCP_PORT = 8080
 PSU_ADDR = 1
 POLL_INTERVAL_ON = 0.4   # saida ligada: leitura rapida, tela viva
@@ -298,16 +298,18 @@ class App:
 
         root.title(f"Fonte RD6030 - MoobTech Solutions v{VERSION}")
         root.configure(bg=BG)
-        root.geometry("1020x620")
-        root.minsize(760, 460)
+        root.geometry("660x400")
+        root.minsize(520, 320)
 
         main = tk.Frame(root, bg=BG)
         main.pack(fill="both", expand=True, padx=12, pady=12)
 
+        main.columnconfigure(0, weight=2)
+        main.columnconfigure(1, weight=3)
+        main.rowconfigure(0, weight=1)
         panel = tk.Frame(main, bg="#05070a", highlightbackground=BORDER,
-                         highlightthickness=3, width=400)
-        panel.pack(side="left", fill="y")
-        panel.pack_propagate(False)
+                         highlightthickness=3)
+        panel.grid(row=0, column=0, sticky="nsew")
 
         self.lbl_v = self._row(panel, GREEN_V, "V")
         self.lbl_i = self._row(panel, CYAN, "A")
@@ -316,8 +318,7 @@ class App:
         graph_frame = tk.Frame(main, bg="#05070a",
                                highlightbackground=BORDER,
                                highlightthickness=3)
-        graph_frame.pack(side="right", fill="both", expand=True,
-                         padx=(12, 0))
+        graph_frame.grid(row=0, column=1, sticky="nsew", padx=(12, 0))
         header = tk.Frame(graph_frame, bg="#05070a")
         header.pack(fill="x", padx=10, pady=(8, 0))
         tk.Label(header, text="Corrente (A)  /  Tensao (V)",
@@ -350,12 +351,21 @@ class App:
                                    font=("Segoe UI", 10))
         self.lbl_status.pack(side="left")
         self.btn_pause = tk.Button(
-            bottom, text="Pausar leitura p/ mexer na fonte (Espaco)",
+            bottom, text="Pausar leitura (Espaco)",
             command=self.state.toggle_pause,
             bg="#374151", fg=TEXT, font=("Segoe UI", 11, "bold"),
             relief="flat", padx=12, pady=4, cursor="hand2")
         self.btn_pause.pack(side="right")
         root.bind("<space>", lambda e: self.state.toggle_pause())
+        root.bind("<Configure>", self._on_resize)
+
+    def _on_resize(self, event):
+        if event.widget is not self.root:
+            return
+        size = max(26, min(76, int(min(event.width / 13,
+                                       event.height / 7.5))))
+        for lbl in (self.lbl_v, self.lbl_i, self.lbl_p):
+            lbl.configure(font=("Consolas", size, "bold"))
 
         self.root.after(150, self.refresh)
 
@@ -374,7 +384,7 @@ class App:
         stale = time.time() - updated > 4.0 and not pause
         self.btn_pause.configure(
             text="Voltar a medir (Espaco)" if pause
-            else "Pausar leitura p/ mexer na fonte (Espaco)",
+            else "Pausar leitura (Espaco)",
             bg=YELLOW if pause else "#374151",
             fg="#111827" if pause else TEXT)
         if pause:
@@ -383,7 +393,7 @@ class App:
         else:
             ip = self.state.get_peer_ip()
             self.lbl_status.configure(
-                text=(f"Conectada - IP da fonte: {ip}"
+                text=(f"IP da fonte: {ip}"
                       if connected and not stale and ip
                       else "Conectada" if connected and not stale
                       else "Aguardando fonte..."),
