@@ -27,7 +27,7 @@ import time
 import tkinter as tk
 from collections import deque
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 TCP_PORT = 8080
 PSU_ADDR = 1
 POLL_INTERVAL_ON = 0.4   # saida ligada: leitura rapida, tela viva
@@ -321,9 +321,6 @@ class App:
         graph_frame.grid(row=0, column=1, sticky="nsew", padx=(12, 0))
         header = tk.Frame(graph_frame, bg="#05070a")
         header.pack(fill="x", padx=10, pady=(8, 0))
-        tk.Label(header, text="Corrente (A)  /  Tensao (V)",
-                 bg="#05070a", fg=MUTED,
-                 font=("Segoe UI", 12, "bold")).pack(side="left")
         self.graph_window = 30.0  # segundos visiveis; menor = mais rapido
         speed = tk.Frame(header, bg="#05070a")
         speed.pack(side="right")

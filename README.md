@@ -1,6 +1,6 @@
 # Tela da Fonte RD6030 — MoobTech Solutions
 
-Versão atual: **1.0.1** (janela abre no tamanho mínimo, números acompanham o tamanho). Melhorias sobem só a última casa (1.0.1, 1.0.2...);
+Versão atual: **1.0.2** (janela abre no tamanho mínimo, números acompanham o tamanho, cabeçalho do gráfico só com a velocidade). Melhorias sobem só a última casa (1.0.1, 1.0.2...);
 a primeira casa só muda em alteração grande, por decisão do Geovanne.
 
 Tela vertical (tensão em cima, corrente no meio, potência embaixo, igual
