@@ -30,7 +30,8 @@ python tela-fonte-moobtech.py --demo   # dados falsos, só pra ver a tela
 ```
 
 No Windows, o `Abrir-Tela-Fonte.bat` abre a tela com dois cliques
-(deixe os dois arquivos na mesma pasta). Depois de abrir, desligue e
+(deixe os arquivos na mesma pasta). O `Abrir-Tela-Fonte-Demo.bat` abre
+em modo demo, com dados falsos, para testar a tela sem a fonte. Depois de abrir, desligue e
 ligue a fonte: ela só procura o PC ao ligar.
 
 No OBS: adicione **Captura de Janela** apontando para esta tela.
