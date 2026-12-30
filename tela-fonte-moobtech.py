@@ -27,7 +27,7 @@ import time
 import tkinter as tk
 from collections import deque
 
-VERSION = "1.0.4"
+VERSION = "1.0.5"
 TCP_PORT = 8080
 PSU_ADDR = 1
 POLL_INTERVAL_ON = 0.4   # saida ligada: leitura rapida, tela viva
@@ -105,6 +105,18 @@ def build_unlock_request(addr=PSU_ADDR) -> bytes:
     return frame + struct.pack("<H", crc16(frame))
 
 
+def build_output_request(on: bool, addr=PSU_ADDR) -> bytes:
+    """Liga/desliga a saida escrevendo 1/0 no registrador 18.
+
+    Mesma funcao 0x10 usada pra destravar as teclas. Assim ele
+    libera a saida pelo programa, sem pausar a leitura nem ir
+    apertar o botao fisico da fonte.
+    """
+    frame = struct.pack(">BBHHBH", addr, 0x10, REG_OUTPUT, 1, 2,
+                        1 if on else 0)
+    return frame + struct.pack("<H", crc16(frame))
+
+
 def parse_response(buffer: bytes):
     """Extrai registradores de uma resposta Modbus RTU (funcao 03).
 
@@ -146,11 +158,24 @@ class SupplyState:
         self.updated_at = 0.0
         self.paused = False
         self.output_on = False
+        self.pending_output = None  # True/False aguardando envio
 
     def toggle_pause(self):
         with self.lock:
             self.paused = not self.paused
             return self.paused
+
+    def request_output_toggle(self):
+        """Pede pra inverter a saida; se estava pausado, retoma."""
+        with self.lock:
+            self.pending_output = not self.output_on
+            self.paused = False
+            return self.pending_output
+
+    def take_pending_output(self):
+        with self.lock:
+            pending, self.pending_output = self.pending_output, None
+            return pending
 
     def is_paused(self):
         with self.lock:
@@ -217,6 +242,11 @@ def network_worker(state: SupplyState):
                         time.sleep(0.05)
                     buffer = b""
                     continue
+                pending = state.take_pending_output()
+                if pending is not None:
+                    conn.sendall(build_output_request(pending))
+                    time.sleep(0.15)
+                    buffer = b""
                 conn.sendall(build_read_request())
                 deadline = time.time() + 1.5
                 regs = None
@@ -252,7 +282,8 @@ def network_worker(state: SupplyState):
                 wait = (POLL_INTERVAL_ON if state.output_on
                         else POLL_INTERVAL_OFF)
                 end = time.time() + wait
-                while time.time() < end and not state.is_paused():
+                while (time.time() < end and not state.is_paused()
+                       and state.pending_output is None):
                     time.sleep(0.05)
         except (OSError, ConnectionError):
             state.set_status("Fonte desconectou. Aguardando reconectar...")
@@ -360,6 +391,12 @@ class App:
             bg="#374151", fg=TEXT, font=("Segoe UI", 11, "bold"),
             relief="flat", padx=12, pady=4, cursor="hand2")
         self.btn_obs.pack(side="right", padx=(0, 8))
+        self.btn_output = tk.Button(
+            bottom, text="Liberar saida",
+            command=self.state.request_output_toggle,
+            bg="#166534", fg=TEXT, font=("Segoe UI", 11, "bold"),
+            relief="flat", padx=12, pady=4, cursor="hand2")
+        self.btn_output.pack(side="right", padx=(0, 8))
         self.obs_mode = False
         self._drag = None
         root.bind("<Escape>", lambda e: self._set_obs(False))
@@ -368,6 +405,8 @@ class App:
         root.bind("<ButtonPress-1>", self._drag_start)
         root.bind("<B1-Motion>", self._drag_move)
         root.bind("<space>", lambda e: self.state.toggle_pause())
+        root.bind("<o>", lambda e: self.state.request_output_toggle())
+        root.bind("<O>", lambda e: self.state.request_output_toggle())
         root.bind("<Configure>", self._on_resize)
 
     def _toggle_obs(self):
@@ -426,6 +465,10 @@ class App:
             else "Pausar leitura (Espaco)",
             bg=YELLOW if pause else "#374151",
             fg="#111827" if pause else TEXT)
+        self.btn_output.configure(
+            text="Desligar saida" if self.state.output_on
+            else "Liberar saida",
+            bg="#991b1b" if self.state.output_on else "#166534")
         if pause:
             self.lbl_status.configure(
                 text="Pausado - teclas livres", fg=YELLOW)

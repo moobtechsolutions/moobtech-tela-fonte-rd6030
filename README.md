@@ -1,6 +1,6 @@
 # Tela da Fonte RD6030 — MoobTech Solutions
 
-Versão atual: **1.0.4**. Botão **Modo OBS** (ao lado do Pausar) esconde a
+Versão atual: **1.0.5**. Botão **Liberar saída** (tecla O) liga/desliga a saída da fonte pelo programa, sem pausar a leitura. Antes, 1.0.4:. Botão **Modo OBS** (ao lado do Pausar) esconde a
 barra de título e a barra inferior — ficam só as caixas dos números e o
 gráfico, para capturar no OBS. Para voltar: tecla **Esc**, **F11** ou duplo
 clique. No Modo OBS, arraste a janela segurando em qualquer lugar dela. Melhorias sobem só a última casa (1.0.1, 1.0.2...);
